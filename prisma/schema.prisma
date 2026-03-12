@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  members   Member[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Workspace {
+  id           String       @id @default(cuid())
+  name         String
+  slug         String       @unique
+  members      Member[]
+  repositories Repository[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Member {
+  id          String    @id @default(cuid())
+  userId      String
+  workspaceId String
+  role        Role      @default(VIEWER)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+
+  @@unique([userId, workspaceId])
+}
+
+enum Role {
+  OWNER
+  ADMIN
+  VIEWER
+}
+
+model Repository {
+  id           String        @id @default(cuid())
+  name         String
+  workspaceId  String
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  metrics      Metric[]
+  deployments  Deployment[]
+  pullRequests PullRequest[]
+  createdAt    DateTime      @default(now())
+
+  @@unique([name, workspaceId])
+}
+
+model Metric {
+  id     String     @id @default(cuid())
+  repoId String
+  date   DateTime
+  type   MetricType
+  value  Float
+  repo   Repository @relation(fields: [repoId], references: [id], onDelete: Cascade)
+
+  @@index([repoId, date])
+  @@index([type, date])
+}
+
+enum MetricType {
+  PR_COUNT
+  COMMIT_COUNT
+  REVIEW_TIME
+  BUG_COUNT
+  COVERAGE_PCT
+  DEPLOY_COUNT
+}
+
+model Deployment {
+  id         String     @id @default(cuid())
+  repoId     String
+  env        String
+  deployedAt DateTime
+  status     String
+  repo       Repository @relation(fields: [repoId], references: [id], onDelete: Cascade)
+
+  @@index([repoId, deployedAt])
+}
+
+model PullRequest {
+  id         String     @id @default(cuid())
+  repoId     String
+  author     String
+  title      String     @default("")
+  createdAt  DateTime
+  mergedAt   DateTime?
+  reviewTime Int?
+  repo       Repository @relation(fields: [repoId], references: [id], onDelete: Cascade)
+
+  @@index([repoId, createdAt])
+}
