@@ -4,11 +4,11 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 const navItems = [
-  { href: '/dashboard/overview', label: 'Overview' },
-  { href: '/dashboard/velocity', label: 'Velocity' },
-  { href: '/dashboard/quality', label: 'Quality' },
-  { href: '/dashboard/deployments', label: 'Deployments' },
-  { href: '/dashboard/team', label: 'Team' }
+  { href: '/overview', label: 'Overview' },
+  { href: '/velocity', label: 'Velocity' },
+  { href: '/quality', label: 'Quality' },
+  { href: '/deployments', label: 'Deployments' },
+  { href: '/team', label: 'Team' }
 ]
 
 export function Sidebar() {
