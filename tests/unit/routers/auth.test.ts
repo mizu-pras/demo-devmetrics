@@ -9,7 +9,7 @@ describe('auth router behavior', () => {
 
   it('register creates user with hashed password on valid input', async () => {
     const db = createMockDb()
-    const hashSpy = vi.spyOn(bcrypt, 'hash').mockResolvedValue('hashed-password')
+    const hashSpy = vi.spyOn(bcrypt, 'hash').mockResolvedValue('hashed-password' as never)
 
     db.user.create.mockResolvedValue({
       id: 'user-1',
@@ -41,7 +41,7 @@ describe('auth router behavior', () => {
 
   it('register throws CONFLICT on duplicate email', async () => {
     const db = createMockDb()
-    vi.spyOn(bcrypt, 'hash').mockResolvedValue('hashed-password')
+    vi.spyOn(bcrypt, 'hash').mockResolvedValue('hashed-password' as never)
     db.user.create.mockRejectedValue({ code: 'P2002' })
 
     const caller = createCaller({ db, session: null })
