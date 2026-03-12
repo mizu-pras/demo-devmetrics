@@ -3,6 +3,15 @@ import bcrypt from 'bcryptjs'
 import { z } from 'zod'
 import { publicProcedure, protectedProcedure, router } from '../index'
 
+function isUniqueConstraintError(error: unknown) {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'P2002'
+  )
+}
+
 export const authRouter = router({
   register: publicProcedure
     .input(
@@ -13,26 +22,28 @@ export const authRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const existing = await ctx.db.user.findUnique({
-        where: { email: input.email }
-      })
-
-      if (existing) {
-        throw new TRPCError({
-          code: 'CONFLICT',
-          message: 'Email already in use'
-        })
-      }
-
       const hashedPassword = await bcrypt.hash(input.password, 10)
 
-      const user = await ctx.db.user.create({
-        data: {
-          name: input.name,
-          email: input.email,
-          password: hashedPassword
+      let user
+
+      try {
+        user = await ctx.db.user.create({
+          data: {
+            name: input.name,
+            email: input.email,
+            password: hashedPassword
+          }
+        })
+      } catch (error) {
+        if (isUniqueConstraintError(error)) {
+          throw new TRPCError({
+            code: 'CONFLICT',
+            message: 'Email already in use'
+          })
         }
-      })
+
+        throw error
+      }
 
       return { id: user.id, name: user.name, email: user.email }
     }),

@@ -29,7 +29,7 @@ export default function LoginPage() {
       return
     }
 
-    router.push('/overview')
+    router.push('/dashboard/overview')
     router.refresh()
   }
 

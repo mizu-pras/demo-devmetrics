@@ -2,6 +2,15 @@ import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 import { protectedProcedure, router } from '../index'
 
+function isUniqueConstraintError(error: unknown) {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: string }).code === 'P2002'
+  )
+}
+
 export const workspaceRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
     const memberships = await ctx.db.member.findMany({
@@ -31,20 +40,23 @@ export const workspaceRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const existing = await ctx.db.workspace.findUnique({ where: { slug: input.slug } })
-      if (existing) {
-        throw new TRPCError({ code: 'CONFLICT', message: 'Slug already taken' })
-      }
-
-      return ctx.db.workspace.create({
-        data: {
-          name: input.name,
-          slug: input.slug,
-          members: {
-            create: { userId: ctx.user.id, role: 'OWNER' }
+      try {
+        return await ctx.db.workspace.create({
+          data: {
+            name: input.name,
+            slug: input.slug,
+            members: {
+              create: { userId: ctx.user.id, role: 'OWNER' }
+            }
           }
+        })
+      } catch (error) {
+        if (isUniqueConstraintError(error)) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'Slug already taken' })
         }
-      })
+
+        throw error
+      }
     }),
 
   getBySlug: protectedProcedure
@@ -100,8 +112,16 @@ export const workspaceRouter = router({
         throw new TRPCError({ code: 'CONFLICT', message: 'User is already a member' })
       }
 
-      return ctx.db.member.create({
-        data: { userId: invitee.id, workspaceId: input.workspaceId, role: input.role }
-      })
+      try {
+        return await ctx.db.member.create({
+          data: { userId: invitee.id, workspaceId: input.workspaceId, role: input.role }
+        })
+      } catch (error) {
+        if (isUniqueConstraintError(error)) {
+          throw new TRPCError({ code: 'CONFLICT', message: 'User is already a member' })
+        }
+
+        throw error
+      }
     })
 })

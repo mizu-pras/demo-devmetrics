@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useMemo, useState } from 'react'
 
 type Range = '7d' | '30d' | '90d'
 
@@ -23,14 +23,21 @@ function getStartDate(range: Range) {
 
 export function DateRangeProvider({ children }: { children: React.ReactNode }) {
   const [range, setRange] = useState<Range>('30d')
+  const { startDate, endDate } = useMemo(
+    () => ({
+      startDate: getStartDate(range),
+      endDate: new Date().toISOString()
+    }),
+    [range]
+  )
 
   return (
     <DateRangeContext.Provider
       value={{
         range,
         setRange,
-        startDate: getStartDate(range),
-        endDate: new Date().toISOString()
+        startDate,
+        endDate
       }}
     >
       {children}

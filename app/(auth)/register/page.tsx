@@ -25,7 +25,7 @@ export default function RegisterPage() {
         return
       }
 
-      router.push('/overview')
+      router.push('/dashboard/overview')
       router.refresh()
     },
     onError: (mutationError) => {

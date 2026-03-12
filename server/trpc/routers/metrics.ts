@@ -1,5 +1,6 @@
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
+import type { Context } from '../context'
 import { protectedProcedure, router } from '../index'
 
 const dateRangeInput = z.object({
@@ -9,18 +10,56 @@ const dateRangeInput = z.object({
   repoId: z.string().optional()
 })
 
+type MetricsProcedureContext = {
+  db: Context['db']
+  user: NonNullable<Context['session']>['user']
+}
+
+type WorkspaceWithRepositories = {
+  id: string
+  repositories: Array<{ id: string }>
+}
+
+async function getWorkspaceWithRepositoriesForMember(ctx: MetricsProcedureContext, workspaceSlug: string) {
+  const workspace = await ctx.db.workspace.findUnique({
+    where: { slug: workspaceSlug },
+    include: {
+      repositories: { select: { id: true } },
+      members: { where: { userId: ctx.user.id }, select: { id: true } }
+    }
+  })
+
+  if (!workspace) {
+    throw new TRPCError({ code: 'NOT_FOUND' })
+  }
+
+  if (workspace.members.length === 0) {
+    throw new TRPCError({ code: 'FORBIDDEN', message: 'Not a member of this workspace' })
+  }
+
+  return {
+    id: workspace.id,
+    repositories: workspace.repositories
+  }
+}
+
+function getRepoIdsForWorkspace(workspace: WorkspaceWithRepositories, repoId?: string) {
+  if (!repoId) {
+    return workspace.repositories.map((repo) => repo.id)
+  }
+
+  const isWorkspaceRepo = workspace.repositories.some((repo) => repo.id === repoId)
+  if (!isWorkspaceRepo) {
+    throw new TRPCError({ code: 'BAD_REQUEST', message: 'Repository does not belong to this workspace' })
+  }
+
+  return [repoId]
+}
+
 export const metricsRouter = router({
   overview: protectedProcedure.input(dateRangeInput).query(async ({ ctx, input }) => {
-    const workspace = await ctx.db.workspace.findUnique({
-      where: { slug: input.workspaceSlug },
-      include: { repositories: { select: { id: true } } }
-    })
-
-    if (!workspace) {
-      throw new TRPCError({ code: 'NOT_FOUND' })
-    }
-
-    const repoIds = input.repoId ? [input.repoId] : workspace.repositories.map((repo) => repo.id)
+    const workspace = await getWorkspaceWithRepositoriesForMember(ctx, input.workspaceSlug)
+    const repoIds = getRepoIdsForWorkspace(workspace, input.repoId)
     const startDate = new Date(input.startDate)
     const endDate = new Date(input.endDate)
 
@@ -54,16 +93,8 @@ export const metricsRouter = router({
   }),
 
   velocity: protectedProcedure.input(dateRangeInput).query(async ({ ctx, input }) => {
-    const workspace = await ctx.db.workspace.findUnique({
-      where: { slug: input.workspaceSlug },
-      include: { repositories: { select: { id: true } } }
-    })
-
-    if (!workspace) {
-      throw new TRPCError({ code: 'NOT_FOUND' })
-    }
-
-    const repoIds = input.repoId ? [input.repoId] : workspace.repositories.map((repo) => repo.id)
+    const workspace = await getWorkspaceWithRepositoriesForMember(ctx, input.workspaceSlug)
+    const repoIds = getRepoIdsForWorkspace(workspace, input.repoId)
 
     const metrics = await ctx.db.metric.findMany({
       where: {
@@ -82,16 +113,8 @@ export const metricsRouter = router({
   }),
 
   quality: protectedProcedure.input(dateRangeInput).query(async ({ ctx, input }) => {
-    const workspace = await ctx.db.workspace.findUnique({
-      where: { slug: input.workspaceSlug },
-      include: { repositories: { select: { id: true } } }
-    })
-
-    if (!workspace) {
-      throw new TRPCError({ code: 'NOT_FOUND' })
-    }
-
-    const repoIds = input.repoId ? [input.repoId] : workspace.repositories.map((repo) => repo.id)
+    const workspace = await getWorkspaceWithRepositoriesForMember(ctx, input.workspaceSlug)
+    const repoIds = getRepoIdsForWorkspace(workspace, input.repoId)
 
     const metrics = await ctx.db.metric.findMany({
       where: {
@@ -110,16 +133,8 @@ export const metricsRouter = router({
   }),
 
   deployments: protectedProcedure.input(dateRangeInput).query(async ({ ctx, input }) => {
-    const workspace = await ctx.db.workspace.findUnique({
-      where: { slug: input.workspaceSlug },
-      include: { repositories: { select: { id: true } } }
-    })
-
-    if (!workspace) {
-      throw new TRPCError({ code: 'NOT_FOUND' })
-    }
-
-    const repoIds = input.repoId ? [input.repoId] : workspace.repositories.map((repo) => repo.id)
+    const workspace = await getWorkspaceWithRepositoriesForMember(ctx, input.workspaceSlug)
+    const repoIds = getRepoIdsForWorkspace(workspace, input.repoId)
 
     const deployments = await ctx.db.deployment.findMany({
       where: {
@@ -140,16 +155,8 @@ export const metricsRouter = router({
   }),
 
   team: protectedProcedure.input(dateRangeInput).query(async ({ ctx, input }) => {
-    const workspace = await ctx.db.workspace.findUnique({
-      where: { slug: input.workspaceSlug },
-      include: { repositories: { select: { id: true } } }
-    })
-
-    if (!workspace) {
-      throw new TRPCError({ code: 'NOT_FOUND' })
-    }
-
-    const repoIds = input.repoId ? [input.repoId] : workspace.repositories.map((repo) => repo.id)
+    const workspace = await getWorkspaceWithRepositoriesForMember(ctx, input.workspaceSlug)
+    const repoIds = getRepoIdsForWorkspace(workspace, input.repoId)
 
     const pullRequests = await ctx.db.pullRequest.findMany({
       where: {
