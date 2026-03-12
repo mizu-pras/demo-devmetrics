@@ -28,10 +28,10 @@ export function TRPCProvider({ children }: { children: React.ReactNode }) {
     trpc.createClient({
       links: [
         httpBatchLink({
-          url: `${getBaseUrl()}/api/trpc`
+          url: `${getBaseUrl()}/api/trpc`,
+          transformer: superjson
         })
-      ],
-      transformer: superjson
+      ]
     })
   )
 
