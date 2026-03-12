@@ -1,4 +1,4 @@
-import { MetricType, PrismaClient } from '@prisma/client'
+import { DeployStatus, MetricType, PrismaClient } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
@@ -136,7 +136,7 @@ async function seed() {
               repoId: repository.id,
               env: ['staging', 'production'][randomBetween(0, 1)],
               deployedAt: new Date(currentDate),
-              status: Math.random() > 0.1 ? 'success' : 'failure'
+              status: Math.random() > 0.1 ? DeployStatus.SUCCESS : DeployStatus.FAILURE
             }
           })
         }

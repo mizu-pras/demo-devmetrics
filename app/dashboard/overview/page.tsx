@@ -4,20 +4,20 @@ import { LineChartCard } from '@/components/charts/LineChart'
 import { MetricCard } from '@/components/charts/MetricCard'
 import { useDateRange } from '@/components/layout/DateRangePicker'
 import { trpc } from '@/lib/trpc'
-
-const WORKSPACE_SLUG = 'acme-engineering'
+import { useWorkspaceContext } from '@/lib/workspace-context'
 
 export default function OverviewPage() {
   const { startDate, endDate } = useDateRange()
+  const { workspaceSlug } = useWorkspaceContext()
 
   const overview = trpc.metrics.overview.useQuery({
-    workspaceSlug: WORKSPACE_SLUG,
+    workspaceSlug,
     startDate,
     endDate
   })
 
   const velocity = trpc.metrics.velocity.useQuery({
-    workspaceSlug: WORKSPACE_SLUG,
+    workspaceSlug,
     startDate,
     endDate
   })

@@ -3,14 +3,14 @@
 import { HeatmapChart } from '@/components/charts/HeatmapChart'
 import { useDateRange } from '@/components/layout/DateRangePicker'
 import { trpc } from '@/lib/trpc'
-
-const WORKSPACE_SLUG = 'acme-engineering'
+import { useWorkspaceContext } from '@/lib/workspace-context'
 
 export default function DeploymentsPage() {
   const { startDate, endDate } = useDateRange()
+  const { workspaceSlug } = useWorkspaceContext()
 
   const deployments = trpc.metrics.deployments.useQuery({
-    workspaceSlug: WORKSPACE_SLUG,
+    workspaceSlug,
     startDate,
     endDate
   })
@@ -63,12 +63,12 @@ export default function DeploymentsPage() {
                   <span
                     className={[
                       'rounded-full px-2 py-0.5 text-xs',
-                      deployment.status === 'success'
+                      deployment.status === 'SUCCESS'
                         ? 'bg-emerald-500/15 text-emerald-600'
                         : 'bg-destructive/10 text-destructive'
                     ].join(' ')}
                   >
-                    {deployment.status}
+                    {deployment.status.toLowerCase()}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {new Date(deployment.deployedAt).toLocaleString()}

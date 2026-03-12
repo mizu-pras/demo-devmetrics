@@ -79,12 +79,17 @@ enum MetricType {
   DEPLOY_COUNT
 }
 
+enum DeployStatus {
+  SUCCESS
+  FAILURE
+}
+
 model Deployment {
   id         String     @id @default(cuid())
   repoId     String
   env        String
   deployedAt DateTime
-  status     String
+  status     DeployStatus
   repo       Repository @relation(fields: [repoId], references: [id], onDelete: Cascade)
 
   @@index([repoId, deployedAt])

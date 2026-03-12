@@ -1,4 +1,5 @@
 import { TRPCError } from '@trpc/server'
+import { DeployStatus } from '@prisma/client'
 import { z } from 'zod'
 import type { Context } from '../context'
 import { protectedProcedure, router } from '../index'
@@ -76,7 +77,7 @@ export const metricsRouter = router({
         _avg: { reviewTime: true }
       }),
       ctx.db.deployment.count({
-        where: { repoId: { in: repoIds }, deployedAt: { gte: startDate, lte: endDate }, status: 'success' }
+        where: { repoId: { in: repoIds }, deployedAt: { gte: startDate, lte: endDate }, status: DeployStatus.SUCCESS }
       }),
       ctx.db.metric.aggregate({
         where: { repoId: { in: repoIds }, date: { gte: startDate, lte: endDate }, type: 'BUG_COUNT' },
@@ -166,25 +167,28 @@ export const metricsRouter = router({
       select: { author: true, reviewTime: true, mergedAt: true }
     })
 
-    const authorMap = new Map<string, { prCount: number; avgReviewTime: number; mergedCount: number }>()
+    const authorMap = new Map<string, { prCount: number; reviewCount: number; avgReviewTime: number; mergedCount: number }>()
 
     for (const pullRequest of pullRequests) {
       const existing = authorMap.get(pullRequest.author) ?? {
         prCount: 0,
+        reviewCount: 0,
         avgReviewTime: 0,
         mergedCount: 0
       }
 
       const nextPrCount = existing.prCount + 1
+      const nextReviewCount = pullRequest.reviewTime != null ? existing.reviewCount + 1 : existing.reviewCount
       const nextMergedCount = pullRequest.mergedAt ? existing.mergedCount + 1 : existing.mergedCount
 
       const nextAvgReviewTime =
         pullRequest.reviewTime != null
-          ? (existing.avgReviewTime * existing.prCount + pullRequest.reviewTime) / nextPrCount
+          ? (existing.avgReviewTime * existing.reviewCount + pullRequest.reviewTime) / nextReviewCount
           : existing.avgReviewTime
 
       authorMap.set(pullRequest.author, {
         prCount: nextPrCount,
+        reviewCount: nextReviewCount,
         avgReviewTime: nextAvgReviewTime,
         mergedCount: nextMergedCount
       })

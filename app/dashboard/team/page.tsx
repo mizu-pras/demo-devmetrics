@@ -3,14 +3,14 @@
 import { BarChartCard } from '@/components/charts/BarChart'
 import { useDateRange } from '@/components/layout/DateRangePicker'
 import { trpc } from '@/lib/trpc'
-
-const WORKSPACE_SLUG = 'acme-engineering'
+import { useWorkspaceContext } from '@/lib/workspace-context'
 
 export default function TeamPage() {
   const { startDate, endDate } = useDateRange()
+  const { workspaceSlug } = useWorkspaceContext()
 
   const team = trpc.metrics.team.useQuery({
-    workspaceSlug: WORKSPACE_SLUG,
+    workspaceSlug,
     startDate,
     endDate
   })
