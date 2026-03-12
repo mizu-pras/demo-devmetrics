@@ -5,7 +5,7 @@ export default async function Home() {
   const session = await auth()
 
   if (session?.user) {
-    redirect('/overview')
+    redirect('/dashboard/overview')
   }
 
   redirect('/login')
